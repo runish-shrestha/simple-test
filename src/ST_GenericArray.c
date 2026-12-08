@@ -20,7 +20,7 @@ static void *item_address(const ST_GenericArray *ST_generic_array, size_t index)
 }
 
 static ST_GenericArray_Status ST_GenericArray_is_valid(const ST_GenericArray *ST_generic_array) {
-  bool is_ST_generic_array_items_valid = (ST_generic_array->items == nullptr);
+  bool is_ST_generic_array_items_valid = (ST_generic_array->items != nullptr);
   bool is_ST_generic_array_is_valid = ST_generic_array->is_valid;
 
   if (is_ST_generic_array_items_valid && is_ST_generic_array_is_valid)
@@ -40,12 +40,12 @@ static ST_GenericArray_Status ST_GenericArray_is_get_value_valid(
     const ST_GenericArray *ST_generic_array, size_t index, void *out_value, size_t out_value_size
 ) {
   bool is_index_within_bound = (index < ST_generic_array->count);
-  bool is_out_value_null = out_value;
+  bool is_out_value_null = (out_value == nullptr);
   bool is_out_value_big_enough = (out_value_size >= ST_generic_array->item_size);
 
   if (!is_index_within_bound)
     return ST_ERR_INVALID_ARG;
-  if (!is_out_value_null)
+  if (is_out_value_null)
     return ST_ERR_INVALID_ARG;
   if (!is_out_value_big_enough)
     return ST_ERR_INVALID_SIZE;
@@ -58,12 +58,12 @@ static ST_GenericArray_Status ST_GenericArray_is_set_value_valid(
     size_t set_value_size
 ) {
   bool is_index_within_bound = (index < ST_generic_array->count);
-  bool is_set_value_null = set_value;
+  bool is_set_value_null = (set_value == nullptr);
   bool is_set_value_big_enough = (set_value_size == ST_generic_array->item_size);
 
   if (!is_index_within_bound)
     return ST_ERR_INVALID_ARG;
-  if (!is_set_value_null)
+  if (is_set_value_null)
     return ST_ERR_INVALID_ARG;
   if (!is_set_value_big_enough)
     return ST_ERR_INVALID_SIZE;
@@ -76,13 +76,13 @@ ST_GenericArray_Status ST_GenericArray_create(
 ) {
   // 1. Check if invalid array
   ST_GenericArray_Status array_status = ST_GenericArray_is_valid(ST_generic_array);
-  if (!array_status)
+  if (array_status != ST_SUCCESS)
     return array_status;
 
   // 2. Check for invalid arguments
   ST_GenericArray_Status source_status_code =
       ST_GenericArray_is_valid_source(source_array, count, item_size);
-  if (!source_status_code)
+  if (source_status_code != ST_SUCCESS)
     return source_status_code;
 
   // 3. Allocate memory on the heap
@@ -99,7 +99,7 @@ ST_GenericArray_Status ST_GenericArray_create(
   // 6. Initialize the array
   ST_generic_array->count = count;
   ST_generic_array->item_size = item_size;
-  ST_generic_array->is_valid = false;
+  ST_generic_array->is_valid = true;
 
   return ST_SUCCESS;
 }
@@ -113,7 +113,7 @@ ST_GenericArray_Status ST_GenericArray_destroy(ST_GenericArray *ST_generic_array
   free(ST_generic_array->items);
 
   // 3. Reset the ST_generic_array
-  ST_generic_array->items = NULL;
+  ST_generic_array->items = nullptr;
   ST_generic_array->count = 0;
   ST_generic_array->item_size = 0;
   ST_generic_array->is_valid = false;
@@ -126,13 +126,13 @@ ST_GenericArray_Status ST_GenericArray_get(
 ) {
   // 1. Check if the array is valid
   ST_GenericArray_Status array_status = ST_GenericArray_is_valid(ST_generic_array);
-  if (!array_status)
+  if (array_status != ST_SUCCESS)
     return array_status;
 
   // 2. Check if the out_value is valid
   ST_GenericArray_Status out_value_status =
       ST_GenericArray_is_get_value_valid(ST_generic_array, index, out_value, out_value_size);
-  if (!out_value_status)
+  if (out_value_status != ST_SUCCESS)
     return out_value_status;
 
   // 3. Locate the address of the required out_value
@@ -148,7 +148,7 @@ ST_GenericArray_Status ST_GenericArray_set(
 ) {
   // 1. Check if the array is valid
   ST_GenericArray_Status array_status = ST_GenericArray_is_valid(ST_generic_array);
-  if (!array_status)
+  if (array_status != ST_SUCCESS)
     return array_status;
 
   // 2. Handle invalid args
@@ -156,7 +156,7 @@ ST_GenericArray_Status ST_GenericArray_set(
   // Can be faked using a set_value whose size is as big as the ST_generic_array->item_size
   ST_GenericArray_Status set_value_status =
       ST_GenericArray_is_set_value_valid(ST_generic_array, index, set_value, set_value_size);
-  if (!set_value_status)
+  if (set_value_status != ST_SUCCESS)
     return set_value_status;
 
   // 3. Write the set_value at the requried location
