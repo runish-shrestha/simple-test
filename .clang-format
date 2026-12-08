@@ -1,0 +1,7 @@
+BasedOnStyle: LLVM
+ColumnLimit: 100
+AllowShortFunctionsOnASingleLine: None
+AllowShortIfStatementsOnASingleLine: Never
+PointerAlignment: Right        # int *p
+AlignAfterOpenBracket: BlockIndent
+SortIncludes: Never
