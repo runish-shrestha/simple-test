@@ -1,14 +1,11 @@
+/*
+ * @file ST_GenericArray.c
+ * @brief Implementation of ST_GenericArray.h
+ */
 #include "ST_GenericArray.h"
 
 #include <stdint.h>
 #include <string.h>
-
-struct ST_GenericArray {
-  void *items;
-  size_t count;
-  size_t item_size;
-  bool is_valid;
-};
 
 // Helpers
 
@@ -19,14 +16,34 @@ static void *item_address(const ST_GenericArray *ST_generic_array, size_t index)
   return bytes + offset;
 }
 
+static ST_GenericArray_Status
+ST_GenericArray_is_available(const ST_GenericArray *ST_generic_array) {
+  // 1. Check if the pointer is valid
+  if (!ST_generic_array)
+    return ST_ERR_INVALID_ARG;
+
+  // 2. Check if the array is already initialized
+  if (ST_generic_array->is_valid || ST_generic_array->items != nullptr)
+    return ST_ERR_INVALID_ARRAY;
+
+  return ST_SUCCESS;
+}
+
 static ST_GenericArray_Status ST_GenericArray_is_valid(const ST_GenericArray *ST_generic_array) {
+  // 1. Check if the pointer is valid
+  bool is_ST_generic_array_valid = (ST_generic_array != nullptr);
+  if (!is_ST_generic_array_valid)
+    return ST_ERR_INVALID_ARG;
+
+  // 2. Access the pointer
+  //    Check if the array is valid
   bool is_ST_generic_array_items_valid = (ST_generic_array->items != nullptr);
   bool is_ST_generic_array_is_valid = ST_generic_array->is_valid;
 
-  if (is_ST_generic_array_items_valid && is_ST_generic_array_is_valid)
-    return ST_SUCCESS;
-  else
+  if (!is_ST_generic_array_items_valid || !is_ST_generic_array_is_valid)
     return ST_ERR_INVALID_ARRAY;
+  else
+    return ST_SUCCESS;
 }
 
 static ST_GenericArray_Status
@@ -74,10 +91,10 @@ static ST_GenericArray_Status ST_GenericArray_is_set_value_valid(
 ST_GenericArray_Status ST_GenericArray_create(
     ST_GenericArray *ST_generic_array, const void *source_array, size_t count, size_t item_size
 ) {
-  // 1. Check if invalid array
-  ST_GenericArray_Status array_status = ST_GenericArray_is_valid(ST_generic_array);
-  if (array_status != ST_SUCCESS)
-    return array_status;
+  // 1. Check if array is valid for initialization
+  ST_GenericArray_Status availability_status = ST_GenericArray_is_available(ST_generic_array);
+  if (availability_status != ST_SUCCESS)
+    return availability_status;
 
   // 2. Check for invalid arguments
   ST_GenericArray_Status source_status_code =
@@ -85,18 +102,21 @@ ST_GenericArray_Status ST_GenericArray_create(
   if (source_status_code != ST_SUCCESS)
     return source_status_code;
 
-  // 3. Allocate memory on the heap
+  // 3. Handle overflow
+  if (count > SIZE_MAX / item_size) return ST_ERR_INVALID_SIZE;
+
+  // 4. Allocate memory on the heap
   size_t array_size = count * item_size;
   ST_generic_array->items = malloc(array_size);
 
-  // 3. Handle malloc's return value
+  // 5. Handle malloc's return value
   if (!ST_generic_array->items)
     return ST_ERR_OUT_OF_MEMORY;
 
-  // 5. Copy the data
+  // 6. Copy the data
   memcpy(ST_generic_array->items, source_array, array_size);
 
-  // 6. Initialize the array
+  // 7. Initialize the array
   ST_generic_array->count = count;
   ST_generic_array->item_size = item_size;
   ST_generic_array->is_valid = true;

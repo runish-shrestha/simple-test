@@ -4,7 +4,7 @@
 The goal is to build a high-performance, simple-to-use unit testing framework for C. This is a "modern" C testing framework---doesn't work on anything that doesn't use C23 or higher. The primary focus is on testing **pure functions** with a heavy emphasis on **speed** and **scalability**, particularly for **randomized stress testing**.
 
 ## 2. Core Principles
-*   **Simplicity**: Minimize the complexity of the API and the internal logic.
+*   **Simplicity**: Minimal complexity of the API and the internal logic.
 *   **Speed**: Ensure the "hot path" (the test execution loop) is $O(1)$ with minimal overhead.
 *   **Type Erasure**: Leverage `ST_GenericArray` to handle arbitrary data types while maintaining safety.
 *   **Separation of Concerns**: Distinguish clearly between Data-Driven testing and Randomized testing.
@@ -18,7 +18,7 @@ typedef struct {
     int input_a;
     int input_b;
     int expected_result; // The "Expected" value for the pure function
-} MyTest;
+} UserCase;
 ```
 
 ### 3.2 `ST_GenericArray` (The Backbone)

@@ -27,7 +27,12 @@ typedef enum {
  * Stores a heap-allocated buffer ('items') of 'count' items, each 'item_size'
  * bytes wide. A flag checks whether the array is valid.
  * */
-typedef struct ST_GenericArray ST_GenericArray;
+typedef struct ST_GenericArray {
+  void *items;
+  size_t count;
+  size_t item_size;
+  bool is_valid;
+} ST_GenericArray;
  
 // Create and Destroy
  
