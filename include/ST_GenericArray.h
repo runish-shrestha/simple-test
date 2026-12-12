@@ -12,14 +12,7 @@
 /*
  * @brief Error Codes for better error handling
  */
-typedef enum {
-  ST_SUCCESS = 0,
-  ST_ERR_INVALID_ARG, // Null pointers, zero counts/sizes 
-  ST_ERR_OUT_OF_MEMORY, // malloc failed 
-  ST_ERR_OUT_OF_BOUND, // index >= count
-  ST_ERR_INVALID_ARRAY, // array is NULL or is_valid is false 
-  ST_ERR_INVALID_SIZE, // buffer too small for 'get' 
-} ST_GenericArray_Status;
+typedef enum ST_GenericArray_Status ST_GenericArray_Status;
  
 /*
  * @brief Contiguous array of items of uniform byte size.
