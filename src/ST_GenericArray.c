@@ -16,7 +16,7 @@ static void *item_address(const ST_GenericArray *ST_generic_array, size_t index)
   return bytes + offset;
 }
 
-static ST_GenericArray_Status
+static ST_Err_Status
 ST_GenericArray_is_available(const ST_GenericArray *ST_generic_array) {
   // 1. Check if the pointer is valid
   if (!ST_generic_array)
@@ -29,7 +29,7 @@ ST_GenericArray_is_available(const ST_GenericArray *ST_generic_array) {
   return ST_SUCCESS;
 }
 
-static ST_GenericArray_Status ST_GenericArray_is_valid(const ST_GenericArray *ST_generic_array) {
+static ST_Err_Status ST_GenericArray_is_valid(const ST_GenericArray *ST_generic_array) {
   // 1. Check if the pointer is valid
   bool is_ST_generic_array_valid = (ST_generic_array != nullptr);
   if (!is_ST_generic_array_valid)
@@ -46,14 +46,14 @@ static ST_GenericArray_Status ST_GenericArray_is_valid(const ST_GenericArray *ST
     return ST_SUCCESS;
 }
 
-static ST_GenericArray_Status
+static ST_Err_Status
 ST_GenericArray_is_valid_source(const void *source_array, size_t count, size_t item_size) {
   if (!source_array || !count || !item_size)
     return ST_ERR_INVALID_ARG;
   return ST_SUCCESS;
 }
 
-static ST_GenericArray_Status ST_GenericArray_is_get_value_valid(
+static ST_Err_Status ST_GenericArray_is_get_value_valid(
     const ST_GenericArray *ST_generic_array, size_t index, void *out_value, size_t out_value_size
 ) {
   bool is_index_within_bound = (index < ST_generic_array->count);
@@ -70,7 +70,7 @@ static ST_GenericArray_Status ST_GenericArray_is_get_value_valid(
   return ST_SUCCESS;
 }
 
-static ST_GenericArray_Status ST_GenericArray_is_set_value_valid(
+static ST_Err_Status ST_GenericArray_is_set_value_valid(
     const ST_GenericArray *ST_generic_array, size_t index, const void *set_value,
     size_t set_value_size
 ) {
@@ -88,16 +88,16 @@ static ST_GenericArray_Status ST_GenericArray_is_set_value_valid(
   return ST_SUCCESS;
 }
 
-ST_GenericArray_Status ST_GenericArray_create(
+ST_Err_Status ST_GenericArray_create(
     ST_GenericArray *ST_generic_array, const void *source_array, size_t count, size_t item_size
 ) {
   // 1. Check if array is valid for initialization
-  ST_GenericArray_Status availability_status = ST_GenericArray_is_available(ST_generic_array);
+  ST_Err_Status availability_status = ST_GenericArray_is_available(ST_generic_array);
   if (availability_status != ST_SUCCESS)
     return availability_status;
 
   // 2. Check for invalid arguments
-  ST_GenericArray_Status source_status_code =
+  ST_Err_Status source_status_code =
       ST_GenericArray_is_valid_source(source_array, count, item_size);
   if (source_status_code != ST_SUCCESS)
     return source_status_code;
@@ -124,7 +124,7 @@ ST_GenericArray_Status ST_GenericArray_create(
   return ST_SUCCESS;
 }
 
-ST_GenericArray_Status ST_GenericArray_destroy(ST_GenericArray *ST_generic_array) {
+ST_Err_Status ST_GenericArray_destroy(ST_GenericArray *ST_generic_array) {
   // 1. Handle Null Arrays
   if (!ST_generic_array)
     return ST_SUCCESS;
@@ -141,16 +141,16 @@ ST_GenericArray_Status ST_GenericArray_destroy(ST_GenericArray *ST_generic_array
   return ST_SUCCESS;
 }
 
-ST_GenericArray_Status ST_GenericArray_get(
+ST_Err_Status ST_GenericArray_get(
     ST_GenericArray *ST_generic_array, size_t index, void *out_value, size_t out_value_size
 ) {
   // 1. Check if the array is valid
-  ST_GenericArray_Status array_status = ST_GenericArray_is_valid(ST_generic_array);
+  ST_Err_Status array_status = ST_GenericArray_is_valid(ST_generic_array);
   if (array_status != ST_SUCCESS)
     return array_status;
 
   // 2. Check if the out_value is valid
-  ST_GenericArray_Status out_value_status =
+  ST_Err_Status out_value_status =
       ST_GenericArray_is_get_value_valid(ST_generic_array, index, out_value, out_value_size);
   if (out_value_status != ST_SUCCESS)
     return out_value_status;
@@ -163,18 +163,18 @@ ST_GenericArray_Status ST_GenericArray_get(
   return ST_SUCCESS;
 }
 
-ST_GenericArray_Status ST_GenericArray_set(
+ST_Err_Status ST_GenericArray_set(
     ST_GenericArray *ST_generic_array, size_t index, const void *set_value, size_t set_value_size
 ) {
   // 1. Check if the array is valid
-  ST_GenericArray_Status array_status = ST_GenericArray_is_valid(ST_generic_array);
+  ST_Err_Status array_status = ST_GenericArray_is_valid(ST_generic_array);
   if (array_status != ST_SUCCESS)
     return array_status;
 
   // 2. Handle invalid args
   // This is not completely robust
   // Can be faked using a set_value whose size is as big as the ST_generic_array->item_size
-  ST_GenericArray_Status set_value_status =
+  ST_Err_Status set_value_status =
       ST_GenericArray_is_set_value_valid(ST_generic_array, index, set_value, set_value_size);
   if (set_value_status != ST_SUCCESS)
     return set_value_status;
