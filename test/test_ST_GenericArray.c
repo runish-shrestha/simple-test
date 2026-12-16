@@ -4,6 +4,7 @@
  */
 
 #include "ST_GenericArray.h"
+#include "ST_ErrCodes.h"
 
 #include <stdlib.h>
 #include <stdio.h>
