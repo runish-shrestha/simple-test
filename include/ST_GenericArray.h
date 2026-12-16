@@ -5,21 +5,11 @@
  
 #ifndef ST_GENERIC_ARRAY_H
 #define ST_GENERIC_ARRAY_H
+
+#include "ST_ErrCodes.h"
  
 #include <stdbool.h>
 #include <stdlib.h>
-
-/*
- * @brief Error Codes for better error handling
- */
-typedef enum {
-  ST_SUCCESS = 0,
-  ST_ERR_INVALID_ARG, // Null pointers, zero counts/sizes 
-  ST_ERR_OUT_OF_MEMORY, // malloc failed 
-  ST_ERR_OUT_OF_BOUND, // index >= count
-  ST_ERR_INVALID_ARRAY, // array is NULL or is_valid is false 
-  ST_ERR_INVALID_SIZE, // buffer too small for 'get' 
-} ST_GenericArray_Status;
  
 /*
  * @brief Contiguous array of items of uniform byte size.
@@ -46,7 +36,7 @@ typedef struct ST_GenericArray {
  * @param item_size Size of items in bytes (must be greater than 0)
  * @return a 'is_valid' ST_GenericArray
  * */
-ST_GenericArray_Status ST_GenericArray_create(ST_GenericArray *ST_generic_array, const void *source_array, size_t count,
+ST_Err_Status ST_GenericArray_create(ST_GenericArray *ST_generic_array, const void *source_array, size_t count,
                                   size_t item_size);
  
 /*
@@ -57,7 +47,7 @@ ST_GenericArray_Status ST_GenericArray_create(ST_GenericArray *ST_generic_array,
  * @param arr Array handle to clean up.
  * @return void
  * */
-ST_GenericArray_Status ST_GenericArray_destroy(ST_GenericArray *arr);
+ST_Err_Status ST_GenericArray_destroy(ST_GenericArray *arr);
  
 // Getters and Setters
  
@@ -72,7 +62,7 @@ ST_GenericArray_Status ST_GenericArray_destroy(ST_GenericArray *arr);
  * @return 'true' if the item was copied, 'false' on invalid arguments
  * (out of bound index or improper out_value_size)
  * */
-ST_GenericArray_Status ST_GenericArray_get(ST_GenericArray *arr, size_t index, void *out_value, size_t out_value_size);
+ST_Err_Status ST_GenericArray_get(ST_GenericArray *arr, size_t index, void *out_value, size_t out_value_size);
  
 /*
  * @brief Copies 'item_size' bytes from 'value' into slot 'index'.
@@ -84,6 +74,6 @@ ST_GenericArray_Status ST_GenericArray_get(ST_GenericArray *arr, size_t index, v
  * @return 'true' if item was written, 'false' on invalid argument or out of
  * range index
  * */
-ST_GenericArray_Status ST_GenericArray_set(ST_GenericArray *ST_generic_array, size_t index, const void *set_value, size_t set_value_size);
+ST_Err_Status ST_GenericArray_set(ST_GenericArray *ST_generic_array, size_t index, const void *set_value, size_t set_value_size);
  
 #endif

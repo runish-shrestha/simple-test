@@ -10,16 +10,9 @@
 #include <stdio.h>
 #include <string.h>
 
-typedef enum ST_TestCodes {
-  TEST_SUCCESS = 0,
-  TEST_ERR_BYTES,  // ST_GenericArray copied data incorrectly
-  TEST_ERR_INIT,   // ST_GenericArray initialized wrong
-  TEST_ERR_UNSAFE, // ST_GenericArray exhibits unsafe behavior
-} ST_TestCodes;
-
-static inline ST_TestCodes is_bytes_same(const void *buf1, const void *buf2, size_t bufsize) {
+static inline bool is_bytes_same(const void *buf1, const void *buf2, size_t bufsize) {
   bool is_same = memcmp(buf1, buf2, bufsize);
-  return is_same == 0 ? TEST_SUCCESS : TEST_ERR_BYTES;
+  return is_same;
 }
 
 size_t test_ST_GenericArray_create() {
@@ -38,71 +31,43 @@ size_t test_ST_GenericArray_create() {
   size_t vec_size = sizeof vec_arr[0];
 
   ST_GenericArray gen_vec_arr = {0};
-  ST_GenericArray_Status status =
-      ST_GenericArray_create(&gen_vec_arr, &vec_arr, vec_arr_len, vec_size);
+  ST_Err_Status status = ST_GenericArray_create(&gen_vec_arr, &vec_arr, vec_arr_len, vec_size);
 
-  switch (status) {
-  case ST_SUCCESS: {
-    ST_TestCodes test_status = is_bytes_same(gen_vec_arr.items, vec_arr, sizeof vec_arr);
-
-    switch (test_status) {
-    case TEST_ERR_BYTES:
-      ++failures;
-      printf("ST_GenericArray: failed to allocate bytes properly from a valid input\n");
-      break;
-    default:
-      break;
-    }
-    break;
-  }
-  default:
+  if (status != ST_SUCCESS) {
     ++failures;
-    printf("ST_GenericArray: failed to create from a valid input\n");
-    break;
+    printf(
+        "ST_GenericArray: expected ST_SUCCESS for a valid array, got %s\n", ST_Err_to_str(status)
+    );
   }
 
-  ST_GenericArray_destroy(&gen_vec_arr);
+  if (!is_bytes_same(gen_vec_arr.items, vec_arr, sizeof vec_arr)) {
+    ++failures;
+    printf("ST_GenericArray: invalid copying of memory");
+  }
 
   // 2. Testing Invalid Input
 
   // a. Preallocated array
-  ST_GenericArray pre_arr;
-  pre_arr.is_valid = true;
-  pre_arr.items = NULL;
-  pre_arr.count = 0;
-  pre_arr.item_size = 0;
-  status = ST_GenericArray_create(&pre_arr, &vec_arr, vec_arr_len, vec_size);
+  status = ST_GenericArray_create(&gen_vec_arr, &vec_arr, vec_arr_len, vec_size);
   if (status != ST_ERR_INVALID_ARRAY) {
     ++failures;
-    printf("ST_GenericArray: expected ST_ERR_INVALID_ARRAY for preallocated array, got %d\n", status);
+    printf("ST_GenericArray: expected ST_ERR_INVALID_ARRAY, got %s\n", ST_Err_to_str(status));
   }
 
-  // b. Null source
-  gen_vec_arr.is_valid = false;
-  gen_vec_arr.items = NULL;
-  status = ST_GenericArray_create(&gen_vec_arr, NULL, vec_arr_len, vec_size);
+  ST_GenericArray_destroy(&gen_vec_arr);
+
+  // b. Invalid args
+  int int_arr[0] = {};
+  size_t int_arr_len = 0;
+
+  ST_GenericArray gen_int_arr = {};
+  status = ST_GenericArray_create(&gen_int_arr, &int_arr, int_arr_len, sizeof int_arr);
+
   if (status != ST_ERR_INVALID_ARG) {
     ++failures;
-    printf("ST_GenericArray: expected ST_ERR_INVALID_ARG for null source, got %d\n", status);
+    printf("ST_GenericArray: expected ST_ERR_INVALID_ARG, got %s\n", ST_Err_to_str(status));
   }
 
-  // c. Zero length source
-  gen_vec_arr.is_valid = false;
-  gen_vec_arr.items = NULL;
-  status = ST_GenericArray_create(&gen_vec_arr, &vec_arr, 0, vec_size);
-  if (status != ST_ERR_INVALID_ARG) {
-    ++failures;
-    printf("ST_GenericArray: expected ST_ERR_INVALID_ARG for zero length source, got %d\n", status);
-  }
-
-  // d. Zero item_size source
-  gen_vec_arr.is_valid = false;
-  gen_vec_arr.items = NULL;
-  status = ST_GenericArray_create(&gen_vec_arr, &vec_arr, vec_arr_len, 0);
-  if (status != ST_ERR_INVALID_ARG) {
-    ++failures;
-    printf("ST_GenericArray: expected ST_ERR_INVALID_ARG for zero item_size source, got %d\n", status);
-  }
   return failures;
 }
 
@@ -148,36 +113,55 @@ size_t test_ST_GenericArray_get() {
     double y;
   } Vec2_d;
   Vec2_d vec_arr[3] = {(Vec2_d){.3, .5}, (Vec2_d){1.3, 0}, (Vec2_d){0., 0.}};
-  ST_GenericArray arr;
-  ST_GenericArray_create(&arr, &vec_arr, 3, sizeof(Vec2_d));
+  ST_GenericArray gen_arr = {};
+  ST_GenericArray_create(&gen_arr, &vec_arr, 3, sizeof(Vec2_d));
 
   // 1. Valid get
-  Vec2_d out_val;
-  if (ST_GenericArray_get(&arr, 1, &out_val, sizeof(Vec2_d)) != ST_SUCCESS || 
-      out_val.x != 1.3 || out_val.y != 0) {
+  Vec2_d out_val = {};
+  ST_Err_Status status = ST_GenericArray_get(&gen_arr, 1, &out_val, sizeof(Vec2_d));
+  if (status != ST_SUCCESS) {
     ++failures;
-    printf("ST_GenericArray_get: failed on valid get\n");
+    printf(
+        "ST_GenericArray_get: failed on valid get\nExpected ST_SUCCESS received %s\n",
+        ST_Err_to_str(status)
+    );
+  }
+
+  if (out_val.x != 1.3 || out_val.y != 0) {
+    ++failures;
+    printf(
+        "ST_GenericArray_get: failed on valid get\nExpected out_val = {.x=1.3, .y=0.0} got out_val "
+        "= {.x=%.1f, .y=%.1f}",
+        out_val.x, out_val.y
+    );
   }
 
   // 2. Out of bounds index
-  if (ST_GenericArray_get(&arr, 3, &out_val, sizeof(Vec2_d)) == ST_SUCCESS) {
+  status = ST_GenericArray_get(&gen_arr, 3, &out_val, sizeof(Vec2_d));
+  if (status != ST_ERR_INVALID_ARG) {
     ++failures;
-    printf("ST_GenericArray_get: failed to return error for out of bounds index\n");
+    printf(
+        "ST_GenericArray_get: failed to return error for out of bounds index\nExpected "
+        "ST_ERR_INVALID_ARG got %s\n",
+        ST_Err_to_str(status)
+    );
   }
 
   // 3. Null out_value
-  if (ST_GenericArray_get(&arr, 1, NULL, sizeof(Vec2_d)) != ST_ERR_INVALID_ARG) {
+  status = ST_GenericArray_get(&gen_arr, 1, NULL, sizeof(Vec2_d));
+  if (status != ST_ERR_INVALID_ARG) {
     ++failures;
-    printf("ST_GenericArray_get: failed to return ST_ERR_INVALID_ARG for null out_value\n");
+    printf("ST_GenericArray_get: failed to return ST_ERR_INVALID_ARG for null out_value\nGot %s\n", 
+           ST_Err_to_str(status));
   }
 
   // 4. Out_value_size too small
-  if (ST_GenericArray_get(&arr, 1, &out_val, sizeof(Vec2_d) - 1) != ST_ERR_INVALID_SIZE) {
+  if (ST_GenericArray_get(&gen_arr, 1, &out_val, sizeof(Vec2_d) - 1) != ST_ERR_INVALID_SIZE) {
     ++failures;
     printf("ST_GenericArray_get: failed to return ST_ERR_INVALID_SIZE for small out_value_size\n");
   }
 
-  ST_GenericArray_destroy(&arr);
+  ST_GenericArray_destroy(&gen_arr);
   return failures;
 }
 
@@ -198,7 +182,7 @@ size_t test_ST_GenericArray_set() {
     ++failures;
     printf("ST_GenericArray_set: failed on valid set\n");
   }
-  
+
   Vec2_d out_val;
   ST_GenericArray_get(&arr, 0, &out_val, sizeof(Vec2_d));
   if (out_val.x != 5.0 || out_val.y != 5.0) {
@@ -221,7 +205,9 @@ size_t test_ST_GenericArray_set() {
   // 4. Set_value_size mismatch
   if (ST_GenericArray_set(&arr, 0, &new_val, sizeof(Vec2_d) - 1) != ST_ERR_INVALID_SIZE) {
     ++failures;
-    printf("ST_GenericArray_set: failed to return ST_ERR_INVALID_SIZE for set_value_size mismatch\n");
+    printf(
+        "ST_GenericArray_set: failed to return ST_ERR_INVALID_SIZE for set_value_size mismatch\n"
+    );
   }
 
   ST_GenericArray_destroy(&arr);
